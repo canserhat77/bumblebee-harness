@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# test/bumblebee — mock bumblebee binary for harness development & testing
+#
+# Place this directory on PATH before the real bumblebee to use it:
+#   PATH="./test:$PATH" NO_COLOR=1 ./bb scan --profile baseline
+#
+# Subcommands supported: scan, roots, selftest, version
+# ---------------------------------------------------------------------------
+
+SUBCOMMAND="${1:-}"
+
+emit_packages() {
+cat <<'NDJSON'
+{"record_type":"package","record_id":"pkg:001","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","ecosystem":"npm","package_name":"express","normalized_name":"express","version":"4.18.2","project_path":"/home/testuser/code/api","root_kind":"project_root","package_manager":"npm","source_type":"package-lock","source_file":"/home/testuser/code/api/package-lock.json","has_lifecycle_scripts":false,"confidence":"high"}
+{"record_type":"package","record_id":"pkg:002","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","ecosystem":"pypi","package_name":"requests","normalized_name":"requests","version":"2.31.0","root_kind":"global_site_packages","source_type":"dist-info","source_file":"/usr/lib/python3/dist-packages/requests-2.31.0.dist-info/METADATA","has_lifecycle_scripts":false,"confidence":"high"}
+{"record_type":"package","record_id":"pkg:003","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","ecosystem":"npm","package_name":"husky","normalized_name":"husky","version":"9.0.11","project_path":"/home/testuser/code/api","root_kind":"project_root","package_manager":"npm","source_type":"package-lock","source_file":"/home/testuser/code/api/package-lock.json","has_lifecycle_scripts":true,"lifecycle_scripts":["prepare","postinstall"],"confidence":"high"}
+{"record_type":"package","record_id":"pkg:004","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","ecosystem":"editor-extension","package_name":"ms-python.python","normalized_name":"ms-python.python","version":"2024.1.0","root_kind":"vscode_extensions","source_type":"extension-manifest","source_file":"/home/testuser/.vscode/extensions/ms-python.python-2024.1.0/package.json","has_lifecycle_scripts":false,"confidence":"high"}
+{"record_type":"package","record_id":"pkg:005","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","ecosystem":"go","package_name":"github.com/gin-gonic/gin","normalized_name":"github.com/gin-gonic/gin","version":"v1.9.1","project_path":"/home/testuser/code/service","root_kind":"project_root","source_type":"go-sum","source_file":"/home/testuser/code/service/go.sum","has_lifecycle_scripts":false,"confidence":"high"}
+NDJSON
+}
+
+emit_findings() {
+cat <<'NDJSON'
+{"record_type":"finding","record_id":"finding:001","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","finding_type":"package_exposure","severity":"critical","catalog_id":"advisory-2026-npm-0042","catalog_name":"malicious-pkg 3.1.4 (credential stealer)","ecosystem":"npm","package_name":"malicious-pkg","normalized_name":"malicious-pkg","version":"3.1.4","root_kind":"project_root","project_path":"/home/testuser/code/old-app","source_type":"package-lock","source_file":"/home/testuser/code/old-app/package-lock.json","confidence":"high","evidence":"exact name+version match (version=3.1.4)"}
+{"record_type":"finding","record_id":"finding:002","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","finding_type":"package_exposure","severity":"medium","catalog_id":"advisory-2026-pypi-0017","catalog_name":"sketchy-lib 0.9.0 (suspicious release)","ecosystem":"pypi","package_name":"sketchy-lib","normalized_name":"sketchy-lib","version":"0.9.0","root_kind":"global_site_packages","project_path":"/usr/local/lib/python3.11","source_type":"dist-info","source_file":"/usr/local/lib/python3.11/site-packages/sketchy_lib-0.9.0.dist-info/METADATA","confidence":"medium","evidence":"exact name+version match"}
+NDJSON
+}
+
+emit_summary() {
+echo '{"record_type":"scan_summary","record_id":"sum:abc123","schema_version":"0.1.0","scanner_name":"bumblebee","scanner_version":"v0.1.1","run_id":"abc123","scan_time":"2026-05-24T14:00:00Z","end_time":"2026-05-24T14:00:04.210Z","endpoint":{"hostname":"dev-box","os":"linux","arch":"amd64","username":"testuser"},"profile":"baseline","status":"complete","package_records_emitted":5,"package_records_suppressed":0,"findings_emitted":2,"duplicates":3,"diagnostics_count":2,"files_considered":847,"timed_out":false,"duration_ms":4210,"counts":{"npm":2,"pypi":1,"go":1,"editor-extension":1},"roots":[{"path":"/home/testuser/.npm","kind":"npm_global"},{"path":"/usr/lib/python3","kind":"python_stdlib"},{"path":"/home/testuser/code","kind":"project_root"}]}'
+}
+
+emit_diagnostics() {
+# These go to stderr
+cat >&2 <<'NDJSON'
+{"record_type":"diagnostic","record_id":"diag:001","run_id":"abc123","time":"2026-05-24T14:00:00.110Z","level":"warn","path":"/home/testuser/code/legacy/bun.lockb","message":"bun.lockb binary lockfile detected but not parsed; re-run bun install to regenerate bun.lock"}
+{"record_type":"diagnostic","record_id":"diag:002","run_id":"abc123","time":"2026-05-24T14:00:01.420Z","level":"warn","path":"/home/testuser/.config/mcp.json","message":"failed to parse MCP config: unexpected token at line 14"}
+NDJSON
+}
+
+case "$SUBCOMMAND" in
+  scan)
+    emit_diagnostics
+    emit_packages
+    # emit findings only if --exposure-catalog was passed
+    if [[ "$*" == *"--exposure-catalog"* || "$*" == *"--findings-only"* ]]; then
+      emit_findings
+    fi
+    emit_summary
+    ;;
+
+  roots)
+    printf "npm_global\t/home/testuser/.npm\n"
+    printf "python_user\t/home/testuser/.local/lib/python3.11/site-packages\n"
+    printf "go_path\t/home/testuser/go/pkg/mod\n"
+    printf "vscode_extensions\t/home/testuser/.vscode/extensions\n"
+    ;;
+
+  selftest)
+    echo "selftest OK (2 findings in 3ms)"
+    ;;
+
+  version)
+    echo "bumblebee v0.1.1 (mock)"
+    ;;
+
+  --help|-h|help)
+    cat <<'HELP'
+bumblebee (mock) — supply-chain scanner
+
+Usage:
+  bumblebee scan    [--profile <baseline|project|deep>] [--root <path>] ...
+  bumblebee roots   [--profile <baseline|project|deep>]
+  bumblebee selftest
+  bumblebee version
+
+This is the test/mock binary. Install the real one with:
+  go install github.com/perplexityai/bumblebee/cmd/bumblebee@latest
+HELP
+    ;;
+
+  *)
+    echo "unknown subcommand: $SUBCOMMAND" >&2
+    exit 1
+    ;;
+esac

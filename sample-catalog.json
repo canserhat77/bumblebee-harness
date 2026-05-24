@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1.0",
+  "entries": [
+    {
+      "id": "advisory-example-npm-001",
+      "name": "example-pkg 1.2.3 (compromised release)",
+      "ecosystem": "npm",
+      "package": "example-pkg",
+      "versions": ["1.2.3"],
+      "severity": "critical"
+    },
+    {
+      "id": "advisory-example-pypi-001",
+      "name": "requests 2.0.0 (hypothetical backdoor)",
+      "ecosystem": "pypi",
+      "package": "requests",
+      "versions": ["2.0.0"],
+      "severity": "high"
+    },
+    {
+      "id": "advisory-example-go-001",
+      "name": "github.com/example/evil v0.0.1 (malicious package)",
+      "ecosystem": "go",
+      "package": "github.com/example/evil",
+      "versions": ["v0.0.1"],
+      "severity": "critical"
+    }
+  ]
+}
